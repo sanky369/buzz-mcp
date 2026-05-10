@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/premiere-mcp/premiere-tools.schema.json",
+  "title": "Premiere MCP Tool Schemas",
+  "type": "object",
+  "$defs": {
+    "timeRange": {
+      "type": "object",
+      "required": ["startSeconds", "endSeconds"],
+      "properties": {
+        "startSeconds": { "type": "number", "minimum": 0 },
+        "endSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "reason": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "clipRef": {
+      "type": "object",
+      "required": ["trackType", "trackIndex", "clipIndex"],
+      "properties": {
+        "trackType": { "enum": ["video", "audio"] },
+        "trackIndex": { "type": "integer", "minimum": 0 },
+        "clipIndex": { "type": "integer", "minimum": 0 },
+        "projectItemName": { "type": "string" },
+        "startSeconds": { "type": "number", "minimum": 0 },
+        "endSeconds": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "sequenceTarget": {
+      "type": "object",
+      "properties": {
+        "sequenceId": { "type": "string" },
+        "sequenceName": { "type": "string" },
+        "duplicateBeforeEdit": { "type": "boolean", "default": true },
+        "outputSequenceName": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "reviewPolicy": {
+      "type": "object",
+      "properties": {
+        "addMarkers": { "type": "boolean", "default": true },
+        "markerColor": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "requireHumanApproval": { "type": "boolean", "default": false },
+        "nonDestructiveMode": { "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
+    "effectSpec": {
+      "type": "object",
+      "required": ["effectName"],
+      "properties": {
+        "effectName": { "type": "string" },
+        "target": { "$ref": "#/$defs/clipRef" },
+        "transition": {
+          "type": "object",
+          "properties": {
+            "kind": { "enum": ["cross_dissolve", "dip_to_black", "constant_power"] },
+            "durationSeconds": { "type": "number", "minimum": 0.01 }
+          },
+          "additionalProperties": false
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["timeSeconds", "properties"],
+            "properties": {
+              "timeSeconds": { "type": "number", "minimum": 0 },
+              "properties": { "type": "object", "additionalProperties": { "type": ["number", "string", "boolean"] } }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "properties": {
+    "transcribe_media": {
+      "type": "object",
+      "required": ["mediaPath"],
+      "properties": {
+        "mediaPath": { "type": "string" },
+        "model": { "type": "string" },
+        "language": { "type": "string" },
+        "prompt": { "type": "string" },
+        "outputTranscriptPath": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "analyze_transcript": {
+      "type": "object",
+      "required": ["transcript"],
+      "properties": {
+        "transcript": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["startSeconds", "endSeconds", "text"],
+            "properties": {
+              "startSeconds": { "type": "number", "minimum": 0 },
+              "endSeconds": { "type": "number", "minimum": 0 },
+              "speaker": { "type": "string" },
+              "text": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "silenceThresholdSeconds": { "type": "number", "minimum": 0 },
+        "fillerPolicy": { "enum": ["conservative", "normal", "aggressive"] },
+        "outputSequenceName": { "type": "string" },
+        "goals": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "assemble_a_roll": {
+      "type": "object",
+      "required": ["sequence", "keptRanges"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "keptRanges": { "type": "array", "items": { "$ref": "#/$defs/timeRange" } },
+        "rejectedRanges": { "type": "array", "items": { "$ref": "#/$defs/timeRange" } },
+        "reviewPolicy": { "$ref": "#/$defs/reviewPolicy" }
+      },
+      "additionalProperties": false
+    },
+    "remove_silence": {
+      "type": "object",
+      "required": ["sequence", "silenceRanges"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "silenceRanges": { "type": "array", "items": { "$ref": "#/$defs/timeRange" } },
+        "minSilenceSeconds": { "type": "number", "minimum": 0 },
+        "paddingSeconds": { "type": "number", "minimum": 0 },
+        "rippleDelete": { "type": "boolean", "default": true },
+        "reviewPolicy": { "$ref": "#/$defs/reviewPolicy" }
+      },
+      "additionalProperties": false
+    },
+    "reorder_clips": {
+      "type": "object",
+      "required": ["sequence", "orderedClips"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "orderedClips": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["clip", "newStartSeconds"],
+            "properties": {
+              "clip": { "$ref": "#/$defs/clipRef" },
+              "newStartSeconds": { "type": "number", "minimum": 0 },
+              "rationale": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "allowApproximateMatch": { "type": "boolean", "default": false },
+        "reviewPolicy": { "$ref": "#/$defs/reviewPolicy" }
+      },
+      "additionalProperties": false
+    },
+    "cleanup_artifacts": {
+      "type": "object",
+      "required": ["sequence"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "maxMicroClipSeconds": { "type": "number", "minimum": 0.01 },
+        "removeOrphanAudio": { "type": "boolean", "default": true },
+        "removeFlashFrames": { "type": "boolean", "default": true },
+        "reviewPolicy": { "$ref": "#/$defs/reviewPolicy" }
+      },
+      "additionalProperties": false
+    },
+    "generate_graphic_asset": {
+      "type": "object",
+      "required": ["description", "durationSeconds", "timelinePlacement"],
+      "properties": {
+        "description": { "type": "string" },
+        "style": { "type": "string" },
+        "durationSeconds": { "type": "number", "minimum": 0.1 },
+        "timelinePlacement": { "$ref": "#/$defs/timeRange" },
+        "compositionRules": {
+          "type": "object",
+          "properties": {
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 },
+            "dropShadow": { "type": "boolean" },
+            "safeMargins": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "search_stock_footage": {
+      "type": "object",
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string" },
+        "durationSeconds": { "type": "number", "minimum": 0.1 },
+        "provider": { "enum": ["pexels", "storyblocks", "shutterstock", "local"] },
+        "licenseRequired": { "type": "boolean", "default": true },
+        "maxResults": { "type": "integer", "minimum": 1, "maximum": 50 }
+      },
+      "additionalProperties": false
+    },
+    "download_stock_footage": {
+      "type": "object",
+      "required": ["provider", "assetId", "downloadUrl"],
+      "properties": {
+        "provider": { "enum": ["pexels", "storyblocks", "shutterstock", "local"] },
+        "assetId": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "outputDir": { "type": "string" },
+        "fileName": { "type": "string" },
+        "licenseMetadata": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } }
+      },
+      "additionalProperties": false
+    },
+    "insert_b_roll": {
+      "type": "object",
+      "required": ["sequence", "assetPath", "placement"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "assetPath": { "type": "string" },
+        "placement": { "$ref": "#/$defs/timeRange" },
+        "targetVideoTrackIndex": { "type": "integer", "minimum": 0, "default": 1 },
+        "targetAudioTrackIndex": { "type": "integer", "minimum": 0 },
+        "scaleToFrame": { "type": "boolean", "default": true },
+        "reviewPolicy": { "$ref": "#/$defs/reviewPolicy" }
+      },
+      "additionalProperties": false
+    },
+    "apply_effects": {
+      "type": "object",
+      "required": ["sequence", "effects"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "effects": { "type": "array", "items": { "$ref": "#/$defs/effectSpec" } },
+        "reviewPolicy": { "$ref": "#/$defs/reviewPolicy" }
+      },
+      "additionalProperties": false
+    },
+    "create_review_marker": {
+      "type": "object",
+      "required": ["sequence", "timeSeconds", "message"],
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "timeSeconds": { "type": "number", "minimum": 0 },
+        "message": { "type": "string" },
+        "durationSeconds": { "type": "number", "minimum": 0 },
+        "color": { "type": "integer", "minimum": 0, "maximum": 7 }
+      },
+      "additionalProperties": false
+    },
+    "get_timeline_snapshot": {
+      "type": "object",
+      "properties": {
+        "sequence": { "$ref": "#/$defs/sequenceTarget" },
+        "includeAudio": { "type": "boolean" },
+        "includeVideo": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

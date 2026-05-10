@@ -1,0 +1,15 @@
+node_modules/
+dist/
+
+# Generated local outputs
+mcp-server/generated-assets/
+release/
+
+# OS/editor noise
+.DS_Store
+*.log
+
+# Local env files
+.env
+.env.*
+!.env.example

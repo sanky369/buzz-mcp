@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' http://127.0.0.1:48731; connect-src http://127.0.0.1:48731; script-src 'self' 'unsafe-inline';" />
+    <title>Premiere MCP Automation</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script src="./lib/CSInterface.js"></script>
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header">
+        <div>
+          <h1>Premiere MCP Automation</h1>
+          <p>Claude Code timeline bridge</p>
+        </div>
+        <span id="status-pill" class="pill offline">Offline</span>
+      </header>
+
+      <section class="section">
+        <div class="metric">
+          <span>Bridge</span>
+          <strong id="bridge-status">Waiting</strong>
+        </div>
+        <div class="metric">
+          <span>Queued jobs</span>
+          <strong id="queued-count">0</strong>
+        </div>
+        <div class="metric">
+          <span>Last job</span>
+          <strong id="last-job">None</strong>
+        </div>
+      </section>
+
+      <section class="section">
+        <button id="probe-button" type="button">Probe Premiere</button>
+        <button id="marker-button" type="button">Create Test Marker</button>
+      </section>
+
+      <section class="section log-wrap">
+        <h2>Activity</h2>
+        <pre id="log"></pre>
+      </section>
+    </main>
+    <script src="./js/main.js"></script>
+  </body>
+</html>
+
